@@ -32,15 +32,22 @@ function updatePlaylist(index) {
       (index + 1) + " / " + tracks.length + " · " + rows[index].querySelector("h3").textContent;
   }
 }
+function stopAndReset(audio) {
+  if (!audio) return;
+  audio.pause();
+  try { audio.currentTime = 0; } catch (_) {}
+}
 function pauseOthers(active) {
   tracks.forEach(audio => {
-    if (audio !== active && !audio.paused) audio.pause();
+    if (audio !== active) stopAndReset(audio);
   });
 }
 function playTrack(index) {
   if (!tracks.length) return;
   const nextIndex = (index + tracks.length) % tracks.length;
   const audio = tracks[nextIndex];
+  // При выборе другого трека предыдущий не должен сохранять старую позицию.
+  if (currentIndex >= 0 && currentIndex !== nextIndex) stopAndReset(tracks[currentIndex]);
   pauseOthers(audio);
   updatePlaylist(nextIndex);
   audio.play().then(() => {
@@ -64,6 +71,8 @@ tracks.forEach((audio, index) => {
     }
   });
   audio.addEventListener("ended", () => {
+    // После полного прослушивания возвращаем ползунок в начало.
+    try { audio.currentTime = 0; } catch (_) {}
     if (index === currentIndex) {
       if (index < tracks.length - 1) playTrack(index + 1);
       else {
