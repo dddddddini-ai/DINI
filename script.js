@@ -220,9 +220,10 @@ rows.forEach((row, index) => {
   audio.addEventListener("dragstart", event => event.preventDefault());
 
   const slug = trackSlugs[index] || ("track-" + (index + 1));
+  // Отдельная ссылка на композицию: без якоря раздела, с явным указанием трека.
   const shareUrl = new URL(window.location.pathname, window.location.origin);
   shareUrl.searchParams.set("track", slug);
-  shareUrl.hash = "music";
+  shareUrl.searchParams.set("play", "1");
   const encodedUrl = encodeURIComponent(shareUrl.href);
   const encodedTitle = encodeURIComponent("DINI — " + title);
   const share = document.createElement("div");
@@ -281,15 +282,24 @@ rows.forEach((row, index) => {
   });
 });
 
-// Переход по персональной ссылке выделяет нужную песню.
-const requestedSlug = new URLSearchParams(window.location.search).get("track");
+// Персональная ссылка открывает именно выбранную композицию.
+const requestedParams = new URLSearchParams(window.location.search);
+const requestedSlug = requestedParams.get("track");
+const shouldPlayRequestedTrack = requestedParams.get("play") === "1";
 if (requestedSlug) {
   const requestedIndex = trackSlugs.indexOf(requestedSlug);
   if (requestedIndex >= 0) {
     updatePlaylist(requestedIndex);
-    window.addEventListener("load", () => {
+    const openRequestedTrack = () => {
       rows[requestedIndex].scrollIntoView({ behavior: "smooth", block: "center" });
-    }, { once: true });
+      if (shouldPlayRequestedTrack) {
+        // Браузер может запретить звук без жеста пользователя.
+        // В этом случае выбранная песня остаётся на экране и доступна для запуска.
+        window.setTimeout(() => playTrack(requestedIndex), 450);
+      }
+    };
+    if (document.readyState === "complete") openRequestedTrack();
+    else window.addEventListener("load", openRequestedTrack, { once: true });
   }
 }
 
