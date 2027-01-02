@@ -427,65 +427,93 @@ if (requestedSlug) {
     });
   }
 
-  // Полосы эквалайзера получают реальные данные с текущего audio.
-  const visualizer = document.createElement("canvas");
-  visualizer.className = "dini-visualizer";
-  visualizer.setAttribute("aria-hidden","true");
-  playlist.appendChild(visualizer);
-  const vctx = visualizer.getContext("2d");
-  let audioContext = null, activeAnalyser = null, activeAudio = null, visualFrame = 0;
-  const audioNodes = new WeakMap();
-  const fitVisualizer = () => {
-    const rect=visualizer.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.6);
-    visualizer.width=Math.max(1,Math.round(rect.width*dpr));
-    visualizer.height=Math.max(1,Math.round(rect.height*dpr));
-    vctx.setTransform(dpr,0,0,dpr,0,0);
-  };
-  fitVisualizer();
-  if("ResizeObserver" in window) new ResizeObserver(fitVisualizer).observe(visualizer);
-  const drawVisualizer = () => {
-    const w=visualizer.clientWidth,h=visualizer.clientHeight;
-    vctx.clearRect(0,0,w,h);
-    const count=48, gap=3, barW=Math.max(2,(w-gap*(count-1))/count);
-    let values=null;
-    if(activeAnalyser){
-      values=new Uint8Array(activeAnalyser.frequencyBinCount);
-      activeAnalyser.getByteFrequencyData(values);
+  // Компактная iOS-подобная звуковая волна находится в панели каждого трека.
+  const audioRows=new Map();
+  document.querySelectorAll(".track-row audio").forEach(audio=>{
+    const line=document.createElement("div");
+    line.className="track-audio-line";
+    const canvas=document.createElement("canvas");
+    canvas.className="dini-visualizer";
+    canvas.setAttribute("aria-hidden","true");
+    audio.parentNode.insertBefore(line,audio);
+    line.append(audio,canvas);
+    audioRows.set(audio,{canvas,ctx:canvas.getContext("2d")});
+  });
+  const audioStyle=document.createElement("style");
+  audioStyle.textContent=`
+    .track-audio-line{display:flex;align-items:center;gap:14px;width:100%;margin:12px 0 2px;min-width:0}
+    .track-audio-line audio{display:block;flex:1 1 72%;width:72%;min-width:0;height:38px}
+    .dini-visualizer{display:block;flex:0 0 25%;width:25%;max-width:150px;height:34px;opacity:.9}
+    .track-row .track-info .track-audio-line{margin-top:8px}
+    @media(max-width:760px){
+      .track-audio-line{gap:7px;margin:8px 0 1px}
+      .track-audio-line audio{flex-basis:68%;width:68%;height:34px}
+      .dini-visualizer{flex-basis:29%;width:29%;height:27px;max-width:92px}
     }
-    for(let i=0;i<count;i++){
-      const sample=values ? values[Math.floor(i*values.length/count)]/255 : 0;
-      const idle=.08+Math.abs(Math.sin(i*.43+performance.now()*.0012))*.08;
-      const level=activeAudio && !activeAudio.paused ? Math.max(idle,sample) : idle;
-      const bh=Math.max(3,level*(h*.88));
-      const x=i*(barW+gap), y=(h-bh)/2;
-      const gradient=vctx.createLinearGradient(0,y,0,y+bh);
-      gradient.addColorStop(0,"rgba(190,224,237,.92)");
-      gradient.addColorStop(1,"rgba(86,145,174,.32)");
-      vctx.fillStyle=gradient;
-      vctx.fillRect(x,y,barW,bh);
-    }
-    if(!document.hidden) visualFrame=requestAnimationFrame(drawVisualizer);
+  `;
+  document.head.appendChild(audioStyle);
+  let audioContext=null,activeAnalyser=null,activeAudio=null,visualFrame=0;
+  const audioNodes=new WeakMap();
+  const resizeVisualizers=()=>{
+    audioRows.forEach(({canvas,ctx})=>{
+      const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.6);
+      canvas.width=Math.max(1,Math.round(rect.width*dpr));
+      canvas.height=Math.max(1,Math.round(rect.height*dpr));
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    });
   };
-  const startVisualizer = async audio => {
+  resizeVisualizers();
+  if("ResizeObserver" in window){
+    const observer=new ResizeObserver(resizeVisualizers);
+    audioRows.forEach(({canvas})=>observer.observe(canvas));
+  }else window.addEventListener("resize",resizeVisualizers,{passive:true});
+  const drawVisualizer=()=>{
+    audioRows.forEach(({canvas,ctx},audio)=>{
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(!w||!h)return;
+      ctx.clearRect(0,0,w,h);
+      const count=Math.max(18,Math.min(34,Math.floor(w/4.2)));
+      const gap=2.2,barW=(w-gap*(count-1))/count;
+      let values=null;
+      if(activeAudio===audio&&activeAnalyser){
+        values=new Uint8Array(activeAnalyser.frequencyBinCount);
+        activeAnalyser.getByteFrequencyData(values);
+      }
+      for(let i=0;i<count;i++){
+        const sample=values?values[Math.floor(i*values.length/count)]/255:0;
+        const idle=.10+Math.abs(Math.sin(i*.48+performance.now()*.0015))*.07;
+        const level=activeAudio===audio&&!audio.paused?Math.max(.13,sample):idle*.45;
+        const bh=Math.max(2.5,level*(h*.9)),x=i*(barW+gap),y=(h-bh)/2;
+        ctx.fillStyle=activeAudio===audio&&!audio.paused
+          ? "rgba(181,218,232,"+(.5+level*.48)+")"
+          : "rgba(141,187,208,.25)";
+        ctx.beginPath();
+        ctx.roundRect(x,y,barW,bh,Math.min(barW/2,bh/2));
+        ctx.fill();
+      }
+    });
+    if(!document.hidden)visualFrame=requestAnimationFrame(drawVisualizer);
+  };
+  const startVisualizer=async audio=>{
     activeAudio=audio;
     try{
       const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-      if(!AudioContextClass) return;
-      if(!audioContext) audioContext=new AudioContextClass();
-      if(audioContext.state==="suspended") await audioContext.resume();
+      if(!AudioContextClass)return;
+      if(!audioContext)audioContext=new AudioContextClass();
+      if(audioContext.state==="suspended")await audioContext.resume();
       let node=audioNodes.get(audio);
       if(!node){
         const source=audioContext.createMediaElementSource(audio);
         const analyser=audioContext.createAnalyser();
-        analyser.fftSize=128;analyser.smoothingTimeConstant=.82;
-        source.connect(analyser);analyser.connect(audioContext.destination);
-        node={analyser};audioNodes.set(audio,node);
+        analyser.fftSize=128;
+        analyser.smoothingTimeConstant=.86;
+        source.connect(analyser);
+        analyser.connect(audioContext.destination);
+        node={analyser};
+        audioNodes.set(audio,node);
       }
       activeAnalyser=node.analyser;
-    }catch(error){
-      // Визуализация необязательна: само воспроизведение музыки продолжает работать.
-      activeAnalyser=null;
-    }
+    }catch(error){activeAnalyser=null}
   };
   document.querySelectorAll(".track-row audio").forEach(audio=>{
     audio.addEventListener("play",()=>startVisualizer(audio));
@@ -498,7 +526,7 @@ if (requestedSlug) {
   });
   visualFrame=requestAnimationFrame(drawVisualizer);
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden) cancelAnimationFrame(visualFrame);
+    if(document.hidden)cancelAnimationFrame(visualFrame);
     else visualFrame=requestAnimationFrame(drawVisualizer);
   });
 })();
