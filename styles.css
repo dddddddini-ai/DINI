@@ -94,3 +94,9 @@
 .playlist-live{transition:background .25s ease,box-shadow .25s ease}
 .playlist-bar.is-playing .playlist-live{animation:glowPulse 1.8s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.hero-photo,.hero-photo:after,.hero-copy .eyebrow,.hero-copy h1,.hero-copy .hero-note,.hero-copy .hero-actions,.track-cover:before,.playlist-bar.is-playing .playlist-live{animation:none!important}.track-row:hover,.header-link:hover,.button:hover{transform:none}}
+
+/* Ensure the repeat selector remains clickable above decorative layers */
+.repeat-switch{position:relative;z-index:5;pointer-events:auto}
+.repeat-switch button{position:relative;z-index:6;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.repeat-option:not(.is-selected){opacity:.78}
+.repeat-option.is-selected{opacity:1}
