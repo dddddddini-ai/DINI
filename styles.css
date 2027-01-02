@@ -167,3 +167,41 @@
  .track-row.motion-hidden,.motion-hidden-block{opacity:1;transform:none}
 }
 .hero.is-pointer-active .hero-photo{animation-play-state:paused}
+
+
+/* DINI — tactile cinematic button motion */
+:root{--btn-ease:cubic-bezier(.2,.8,.2,1)}
+.button,.header-link,.text-link,.playlist-controls button,.repeat-option,.menu-toggle{
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .28s var(--btn-ease),background-color .28s ease,color .28s ease,
+    border-color .28s ease,box-shadow .32s ease,letter-spacing .28s ease;
+}
+.button,.header-link,.playlist-controls button,.repeat-option{position:relative;isolation:isolate;overflow:hidden}
+.button:before,.header-link:before,.playlist-controls button:before{
+  content:"";position:absolute;inset:-1px;z-index:-1;pointer-events:none;
+  background:linear-gradient(112deg,transparent 25%,rgba(255,255,255,.25) 48%,transparent 68%);
+  transform:translateX(-130%);transition:transform .7s var(--btn-ease);
+}
+.button:hover:before,.header-link:hover:before,.playlist-controls button:hover:before{transform:translateX(130%)}
+.button:hover,.header-link:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(111,166,190,.2)}
+.button:active,.header-link:active,.playlist-controls button:active,.repeat-option:active,.menu-toggle:active{
+  transform:translateY(1px) scale(.96);box-shadow:0 3px 10px rgba(0,0,0,.2)
+}
+.button-light:hover{background:#f4fbff;box-shadow:0 14px 38px rgba(142,190,211,.28)}
+.text-link{display:inline-flex;align-items:center;gap:8px;transition:color .25s ease,transform .28s var(--btn-ease)}
+.text-link span{display:inline-block;transition:transform .28s var(--btn-ease)}
+.text-link:hover{color:#c6e0ea;transform:translateX(3px)}
+.text-link:hover span{transform:translateX(5px)}
+.playlist-controls button:hover{border-color:rgba(177,218,235,.72);background:rgba(141,187,208,.13);box-shadow:0 5px 18px rgba(90,145,170,.15)}
+.playlist-controls .playlist-main:hover{background:#f1f8fb;color:#071522;box-shadow:0 7px 22px rgba(180,218,232,.2)}
+.repeat-option:hover:not(.is-selected){background:rgba(141,187,208,.14)!important;color:#eaf5fa!important}
+.menu-toggle:hover{border-color:rgba(177,218,235,.7);box-shadow:0 0 0 4px rgba(141,187,208,.09)}
+.button:focus-visible,.header-link:focus-visible,.text-link:focus-visible,.playlist-controls button:focus-visible,.repeat-option:focus-visible,.menu-toggle:focus-visible{outline:2px solid #a9d2e2;outline-offset:4px}
+@media(hover:none){
+  .button:active,.header-link:active,.playlist-controls button:active,.repeat-option:active{background-color:rgba(141,187,208,.2)}
+}
+@media(prefers-reduced-motion:reduce){
+  .button,.header-link,.text-link,.text-link span,.playlist-controls button,.repeat-option,.menu-toggle,
+  .button:before,.header-link:before,.playlist-controls button:before{transition:none!important}
+  .button:hover,.header-link:hover,.text-link:hover,.playlist-controls button:hover{transform:none;box-shadow:none}
+}
