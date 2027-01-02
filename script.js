@@ -1,14 +1,15 @@
 const menuButton = document.querySelector(".menu-toggle");
 const navigation = document.querySelector(".nav");
-menuButton.addEventListener("click", () => {
-  const isOpen = navigation.classList.toggle("open");
+menuButton?.addEventListener("click", () => {
+  const isOpen = navigation?.classList.toggle("open") || false;
   menuButton.setAttribute("aria-expanded", String(isOpen));
 });
-navigation.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
+navigation?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
   navigation.classList.remove("open");
-  menuButton.setAttribute("aria-expanded", "false");
+  menuButton?.setAttribute("aria-expanded", "false");
 }));
-document.getElementById("year").textContent = new Date().getFullYear();
+const yearNode = document.getElementById("year");
+if (yearNode) yearNode.textContent = new Date().getFullYear();
 
 // Единый плейлист: одновременно может звучать только один трек.
 const tracks = Array.from(document.querySelectorAll(".track-row audio"));
@@ -18,23 +19,39 @@ const playlistBar = document.querySelector(".playlist-bar");
 const playlistPlay = document.getElementById("playlist-play");
 const playlistPrev = document.getElementById("playlist-prev");
 const playlistNext = document.getElementById("playlist-next");
-const repeatOff = document.getElementById("playlist-repeat-off");
-const repeatOn = document.getElementById("playlist-repeat-on");
 let repeatPlaylist = false;
 let currentIndex = -1;
 
-function setRepeat(enabled) {
-  repeatPlaylist = Boolean(enabled);
-  if (repeatOff && repeatOn) {
-    repeatOff.classList.toggle("is-selected", !repeatPlaylist);
-    repeatOn.classList.toggle("is-selected", repeatPlaylist);
-    repeatOff.setAttribute("aria-pressed", String(!repeatPlaylist));
-    repeatOn.setAttribute("aria-pressed", String(repeatPlaylist));
+// Обработчик через делегирование: надёжно работает и при перестроении панели.
+function renderRepeatMode() {
+  const off = document.getElementById("playlist-repeat-off");
+  const on = document.getElementById("playlist-repeat-on");
+  if (off) {
+    off.classList.toggle("is-selected", !repeatPlaylist);
+    off.setAttribute("aria-pressed", String(!repeatPlaylist));
+    off.setAttribute("aria-label", "Повтор плейлиста выключен");
+  }
+  if (on) {
+    on.classList.toggle("is-selected", repeatPlaylist);
+    on.setAttribute("aria-pressed", String(repeatPlaylist));
+    on.setAttribute("aria-label", "Повтор плейлиста включён");
   }
 }
-repeatOff?.addEventListener("click", () => setRepeat(false));
-repeatOn?.addEventListener("click", () => setRepeat(true));
-setRepeat(false);
+document.addEventListener("click", event => {
+  const button = event.target.closest("#playlist-repeat-off, #playlist-repeat-on");
+  if (!button) return;
+  event.preventDefault();
+  repeatPlaylist = button.id === "playlist-repeat-on";
+  renderRepeatMode();
+  const liveStatus = document.getElementById("playlist-status");
+  if (liveStatus) {
+    const currentText = currentIndex < 0
+      ? "Готов к прослушиванию · " + tracks.length + " треков"
+      : (currentIndex + 1) + " / " + tracks.length + " · " + rows[currentIndex].querySelector("h3").textContent;
+    liveStatus.textContent = currentText + (repeatPlaylist ? " · повтор ON" : " · повтор OFF");
+  }
+}, true);
+renderRepeatMode();
 
 function updatePlaylist(index) {
   currentIndex = index;
