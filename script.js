@@ -97,6 +97,13 @@ playlistNext?.addEventListener("click", () => playTrack(currentIndex < 0 ? 0 : c
 /* Ссылки для публикации отдельных треков */
 const shareStyle = document.createElement("style");
 shareStyle.textContent = `
+.track-lyrics-toggle{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;margin-top:12px;min-width:76px;min-height:34px;padding:7px 13px;border:1px solid rgba(141,187,208,.55);background:rgba(141,187,208,.08);color:#dce9ef;font:700 10px "DM Sans",sans-serif;letter-spacing:1.8px;cursor:pointer;transition:background .2s,border-color .2s}
+.track-lyrics-toggle:hover{background:rgba(141,187,208,.18);border-color:#b4d2df}
+.track-lyrics{margin-top:12px;padding:18px 20px;background:rgba(4,15,25,.55);border-left:2px solid #8dbbd0;color:#dce9ef;white-space:pre-wrap;line-height:1.85}
+.track-lyrics[hidden]{display:none}
+.track-lyrics-placeholder{margin:0;color:#91a5b4;font-size:12px}
+@media(max-width:760px){.track-lyrics{padding:14px;font-size:12px}.track-lyrics-toggle{min-height:32px;margin-top:10px}}
+
 .track-share{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .track-share-label{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#91a5b4;margin-right:3px}
 .track-share button,.track-share a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:7px 10px;border:1px solid rgba(220,233,239,.2);background:rgba(220,233,239,.04);color:#dce9ef;text-decoration:none;font:600 10px "DM Sans",sans-serif;cursor:pointer;transition:background .2s,border-color .2s}
@@ -139,7 +146,29 @@ rows.forEach((row, index) => {
     <a class="share-vk" href="https://vk.com/share.php?url=${encodedUrl}&title=${encodedTitle}" target="_blank" rel="noopener noreferrer" aria-label="Поделиться в VK">${vkIcon}</a>
     <a class="share-tg" href="https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}" target="_blank" rel="noopener noreferrer" aria-label="Поделиться в Telegram">${telegramIcon}</a>
     <span class="share-feedback" role="status" aria-live="polite"></span>`;
+
   row.querySelector(".track-info").appendChild(share);
+
+  // Кнопка раскрытия текста песни под конкретным треком.
+  const lyrics = document.createElement("section");
+  lyrics.className = "track-lyrics";
+  lyrics.hidden = true;
+  lyrics.setAttribute("aria-label", "Текст песни «" + title + "»");
+  lyrics.innerHTML = '<p class="track-lyrics-placeholder">Текст этой песни пока не добавлен.</p>';
+  const lyricsButton = document.createElement("button");
+  lyricsButton.type = "button";
+  lyricsButton.className = "track-lyrics-toggle";
+  lyricsButton.textContent = "TEXT";
+  lyricsButton.setAttribute("aria-expanded", "false");
+  lyricsButton.addEventListener("click", () => {
+    const isOpen = !lyrics.hidden;
+    lyrics.hidden = isOpen;
+    lyricsButton.setAttribute("aria-expanded", String(!isOpen));
+    lyricsButton.textContent = isOpen ? "TEXT" : "CLOSE TEXT";
+  });
+  row.querySelector(".track-info").appendChild(lyricsButton);
+  row.querySelector(".track-info").appendChild(lyrics);
+
   share.querySelector(".share-copy").addEventListener("click", async () => {
     const feedback = share.querySelector(".share-feedback");
     try {
