@@ -92,3 +92,82 @@ playlistPlay?.addEventListener("click", () => {
 });
 playlistPrev?.addEventListener("click", () => playTrack(currentIndex > 0 ? currentIndex - 1 : 0));
 playlistNext?.addEventListener("click", () => playTrack(currentIndex < 0 ? 0 : currentIndex + 1));
+
+
+/* Ссылки для публикации отдельных треков */
+const shareStyle = document.createElement("style");
+shareStyle.textContent = `
+.track-share{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.track-share-label{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#91a5b4;margin-right:3px}
+.track-share button,.track-share a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:7px 10px;border:1px solid rgba(220,233,239,.2);background:rgba(220,233,239,.04);color:#dce9ef;text-decoration:none;font:600 10px "DM Sans",sans-serif;cursor:pointer;transition:background .2s,border-color .2s}
+.track-share button:hover,.track-share a:hover{background:rgba(141,187,208,.14);border-color:#8dbbd0}
+.track-share .share-icon{width:17px;height:17px;display:block;fill:currentColor}
+.track-share .share-copy{color:#dce9ef}
+.track-share .share-vk{color:#9fc8e8}
+.track-share .share-tg{color:#75c9e8}
+.track-share .share-feedback{font-size:10px;color:#a9d7bd;min-width:1px}
+@media(max-width:760px){.track-share{gap:6px;margin-top:9px}.track-share-label{width:100%;margin-bottom:1px}.track-share button,.track-share a{min-height:32px;padding:6px 8px;font-size:9px}.track-share .share-icon{width:16px;height:16px}}
+`;
+document.head.appendChild(shareStyle);
+
+const trackSlugs = ["pustota","ne-moy-gorod","nas-szhigayut-mosty","prosto-rastit-tebya","pustoy-bereg","pod-raznym-dozhdem","ya-voron","katis"];
+const vkIcon = '<svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 7.1c.2 5.1 2.8 9.8 8.1 9.8h.3v-3.1c1.9.2 3.3 1.5 4 3.1h3.3c-.7-2.5-2.5-4-3.7-4.6 1.2-.8 2.7-2.5 3.2-5.2h-3.1c-.5 2-1.9 3.8-3.7 4V7.1H8.5v7.1c-1.9-.5-3.8-3.4-3.9-7.1H3.2z"/></svg>';
+const telegramIcon = '<svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.2 18.3 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L5.7 13.5.8 12c-1.1-.3-1.1-1 .2-1.5L20 3.1c.9-.3 1.7.2 1.5 1.1z"/></svg>';
+
+rows.forEach((row, index) => {
+  const title = row.querySelector("h3")?.textContent?.trim() || "Трек DINI";
+  const audio = row.querySelector("audio");
+  if (!audio) return;
+  audio.setAttribute("controlsList", "nodownload noplaybackrate");
+  audio.setAttribute("disableRemotePlayback", "");
+  audio.setAttribute("draggable", "false");
+  audio.addEventListener("contextmenu", event => event.preventDefault());
+  audio.addEventListener("dragstart", event => event.preventDefault());
+
+  const slug = trackSlugs[index] || ("track-" + (index + 1));
+  const shareUrl = new URL(window.location.pathname, window.location.origin);
+  shareUrl.searchParams.set("track", slug);
+  shareUrl.hash = "music";
+  const encodedUrl = encodeURIComponent(shareUrl.href);
+  const encodedTitle = encodeURIComponent("DINI — " + title);
+  const share = document.createElement("div");
+  share.className = "track-share";
+  share.setAttribute("aria-label", "Поделиться треком " + title);
+  share.innerHTML = `
+    <span class="track-share-label">Поделиться</span>
+    <button class="share-copy" type="button" aria-label="Скопировать ссылку на трек">↗ Скопировать ссылку</button>
+    <a class="share-vk" href="https://vk.com/share.php?url=${encodedUrl}&title=${encodedTitle}" target="_blank" rel="noopener noreferrer" aria-label="Поделиться в VK">${vkIcon}</a>
+    <a class="share-tg" href="https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}" target="_blank" rel="noopener noreferrer" aria-label="Поделиться в Telegram">${telegramIcon}</a>
+    <span class="share-feedback" role="status" aria-live="polite"></span>`;
+  row.querySelector(".track-info").appendChild(share);
+  share.querySelector(".share-copy").addEventListener("click", async () => {
+    const feedback = share.querySelector(".share-feedback");
+    try {
+      await navigator.clipboard.writeText(shareUrl.href);
+      feedback.textContent = "Ссылка скопирована";
+    } catch (_) {
+      const field = document.createElement("textarea");
+      field.value = shareUrl.href;
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      const copied = document.execCommand("copy");
+      field.remove();
+      feedback.textContent = copied ? "Ссылка скопирована" : "Не удалось скопировать";
+    }
+    window.setTimeout(() => { feedback.textContent = ""; }, 2600);
+  });
+});
+
+// Переход по персональной ссылке выделяет нужную песню.
+const requestedSlug = new URLSearchParams(window.location.search).get("track");
+if (requestedSlug) {
+  const requestedIndex = trackSlugs.indexOf(requestedSlug);
+  if (requestedIndex >= 0) {
+    updatePlaylist(requestedIndex);
+    window.addEventListener("load", () => {
+      rows[requestedIndex].scrollIntoView({ behavior: "smooth", block: "center" });
+    }, { once: true });
+  }
+}
