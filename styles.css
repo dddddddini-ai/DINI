@@ -166,3 +166,4 @@
  .track-row,.track-cover:after,.track-info h3,.button-light,.nav a:after{transition:none!important}
  .track-row.motion-hidden,.motion-hidden-block{opacity:1;transform:none}
 }
+.hero.is-pointer-active .hero-photo{animation-play-state:paused}
