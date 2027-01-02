@@ -43,6 +43,51 @@
       .track-row .track-info{padding:11px 8px}
       .track-row .track-info .eyebrow{font-size:6px;letter-spacing:.7px}
     }
+    /* Mobile playlist: keep the current track title separate from the controls. */
+    @media(max-width:760px){
+      .playlist-bar{
+        display:flex;
+        flex-direction:column;
+        align-items:stretch;
+        justify-content:flex-start;
+        gap:13px;
+        padding:15px 13px;
+      }
+      .playlist-now{width:100%;min-width:0;gap:10px}
+      .playlist-now>div{flex:1 1 auto;min-width:0}
+      .playlist-now .eyebrow{font-size:8px;letter-spacing:1.6px}
+      .playlist-now strong{
+        display:block;
+        max-width:none;
+        white-space:normal;
+        overflow:visible;
+        overflow-wrap:anywhere;
+        text-overflow:clip;
+        font-size:12px;
+        line-height:1.35;
+      }
+      .playlist-controls{
+        display:grid;
+        grid-template-columns:38px minmax(0,1fr) 38px;
+        align-items:center;
+        gap:7px;
+        width:100%;
+      }
+      .playlist-controls>button{width:100%;min-width:0;padding:0 5px}
+      .playlist-controls .playlist-main{font-size:10px;padding:0 8px}
+      .playlist-controls .playlist-main span{margin-left:4px}
+      .repeat-switch{
+        grid-column:1/-1;
+        justify-self:start;
+        margin:2px 0 0;
+      }
+    }
+    @media(max-width:380px){
+      .playlist-bar{padding:13px 10px;gap:11px}
+      .playlist-now strong{font-size:11px}
+      .playlist-controls{grid-template-columns:36px minmax(0,1fr) 36px;gap:6px}
+      .playlist-controls .playlist-main{font-size:9px}
+    }
   </style>
 </head>
 <body>
