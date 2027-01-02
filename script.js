@@ -18,22 +18,23 @@ const playlistBar = document.querySelector(".playlist-bar");
 const playlistPlay = document.getElementById("playlist-play");
 const playlistPrev = document.getElementById("playlist-prev");
 const playlistNext = document.getElementById("playlist-next");
-const playlistRepeat = document.getElementById("playlist-repeat");
+const repeatOff = document.getElementById("playlist-repeat-off");
+const repeatOn = document.getElementById("playlist-repeat-on");
 let repeatPlaylist = false;
 let currentIndex = -1;
 
-function updateRepeatButton() {
-  if (!playlistRepeat) return;
-  playlistRepeat.classList.toggle("is-active", repeatPlaylist);
-  playlistRepeat.setAttribute("aria-pressed", String(repeatPlaylist));
-  playlistRepeat.setAttribute("aria-label", "Повтор плейлиста " + (repeatPlaylist ? "включён" : "выключен"));
-  playlistRepeat.innerHTML = "REPEAT <span>" + (repeatPlaylist ? "ON" : "OFF") + "</span>";
+function setRepeat(enabled) {
+  repeatPlaylist = Boolean(enabled);
+  if (repeatOff && repeatOn) {
+    repeatOff.classList.toggle("is-selected", !repeatPlaylist);
+    repeatOn.classList.toggle("is-selected", repeatPlaylist);
+    repeatOff.setAttribute("aria-pressed", String(!repeatPlaylist));
+    repeatOn.setAttribute("aria-pressed", String(repeatPlaylist));
+  }
 }
-playlistRepeat?.addEventListener("click", () => {
-  repeatPlaylist = !repeatPlaylist;
-  updateRepeatButton();
-});
-updateRepeatButton();
+repeatOff?.addEventListener("click", () => setRepeat(false));
+repeatOn?.addEventListener("click", () => setRepeat(true));
+setRepeat(false);
 
 function updatePlaylist(index) {
   currentIndex = index;
