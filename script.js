@@ -110,7 +110,7 @@ shareStyle.textContent = `
 `;
 document.head.appendChild(shareStyle);
 
-const trackSlugs = ["pustota","ne-moy-gorod","nas-szhigayut-mosty","prosto-rastit-tebya","pustoy-bereg","pod-raznym-dozhdem","ya-voron","katis"];
+const trackSlugs = ["gaz-v-pol","pustota","ne-moy-gorod","nas-szhigayut-mosty","prosto-rastit-tebya","pustoy-bereg","pod-raznym-dozhdem","ya-voron","katis"];
 const vkIcon = '<svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 7.1c.2 5.1 2.8 9.8 8.1 9.8h.3v-3.1c1.9.2 3.3 1.5 4 3.1h3.3c-.7-2.5-2.5-4-3.7-4.6 1.2-.8 2.7-2.5 3.2-5.2h-3.1c-.5 2-1.9 3.8-3.7 4V7.1H8.5v7.1c-1.9-.5-3.8-3.4-3.9-7.1H3.2z"/></svg>';
 const telegramIcon = '<svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.2 18.3 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L5.7 13.5.8 12c-1.1-.3-1.1-1 .2-1.5L20 3.1c.9-.3 1.7.2 1.5 1.1z"/></svg>';
 
