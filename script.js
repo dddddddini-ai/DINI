@@ -220,10 +220,8 @@ rows.forEach((row, index) => {
   audio.addEventListener("dragstart", event => event.preventDefault());
 
   const slug = trackSlugs[index] || ("track-" + (index + 1));
-  // Отдельная ссылка на композицию: без якоря раздела, с явным указанием трека.
-  const shareUrl = new URL(window.location.pathname, window.location.origin);
-  shareUrl.searchParams.set("track", slug);
-  shareUrl.searchParams.set("play", "1");
+  // Отдельная страница композиции: с собственной обложкой/метаданными для предпросмотра и встроенным аудиоплеером.
+  const shareUrl = new URL("tracks/" + slug + "/", new URL(".", window.location.href));
   const encodedUrl = encodeURIComponent(shareUrl.href);
   const encodedTitle = encodeURIComponent("DINI — " + title);
   const share = document.createElement("div");
