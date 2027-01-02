@@ -308,11 +308,13 @@ if (requestedSlug) {
         const rect = hero.getBoundingClientRect();
         const x = (event.clientX - rect.left) / rect.width - .5;
         const y = (event.clientY - rect.top) / rect.height - .5;
+        hero.classList.add("is-pointer-active");
         if (heroPhoto) heroPhoto.style.transform = `scale(1.07) translate3d(${x * -13}px,${y * -10}px,0)`;
         if (heroCopy) heroCopy.style.transform = `translate3d(${x * 5}px,${y * 4}px,0)`;
       });
     }, {passive:true});
     hero.addEventListener("pointerleave", () => {
+      hero.classList.remove("is-pointer-active");
       if (heroPhoto) heroPhoto.style.transform = "";
       if (heroCopy) heroCopy.style.transform = "";
     });
