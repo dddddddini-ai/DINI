@@ -443,12 +443,12 @@ if (requestedSlug) {
   audioStyle.textContent=`
     .track-audio-line{display:flex;align-items:center;gap:14px;width:100%;margin:12px 0 2px;min-width:0}
     .track-audio-line audio{display:block;flex:1 1 72%;width:72%;min-width:0;height:38px}
-    .dini-visualizer{display:block;flex:0 0 25%;width:25%;max-width:150px;height:34px;opacity:.9}
+    .dini-visualizer{display:block;flex:0 0 25%;width:25%;max-width:150px;height:34px;margin:0;opacity:.9}
     .track-row .track-info .track-audio-line{margin-top:8px}
     @media(max-width:760px){
       .track-audio-line{gap:7px;margin:8px 0 1px}
       .track-audio-line audio{flex-basis:68%;width:68%;height:34px}
-      .dini-visualizer{flex-basis:29%;width:29%;height:27px;max-width:92px}
+      .dini-visualizer{flex-basis:29%;width:29%;height:27px;max-width:92px;margin:0}
     }
   `;
   document.head.appendChild(audioStyle);
