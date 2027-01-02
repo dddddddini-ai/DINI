@@ -353,3 +353,152 @@ if (requestedSlug) {
     });
   }
 })();
+
+/* DINI — умеренный гибрид: киношная атмосфера, частицы и реакция на звук */
+(() => {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const hero = document.querySelector(".hero");
+  const playlist = document.querySelector(".playlist-bar");
+  if (!hero || !playlist) return;
+
+  const style = document.createElement("style");
+  style.textContent = `
+    .dini-particles{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:.72}
+    .hero-copy,.hero-bottom{position:relative;z-index:2}
+    .dini-visualizer{display:block;width:100%;height:46px;margin:12px 0 0;opacity:.82}
+    .playlist-bar{position:relative;overflow:hidden}
+    .playlist-bar:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 15%,rgba(141,187,208,.055) 50%,transparent 85%);transform:translateX(-100%);transition:transform 1.1s ease}
+    .playlist-bar.is-playing:after{transform:translateX(100%)}
+    .playlist-now,.playlist-controls{position:relative;z-index:1}
+    @media(max-width:760px){.dini-visualizer{height:34px;margin-top:8px}.dini-particles{opacity:.5}}
+    @media(prefers-reduced-motion:reduce){.dini-particles{display:none}.playlist-bar:after{display:none}}
+  `;
+  document.head.appendChild(style);
+
+  // Тонкая пылевая/звёздная глубина в первом экране.
+  const particles = document.createElement("canvas");
+  particles.className = "dini-particles";
+  particles.setAttribute("aria-hidden","true");
+  hero.prepend(particles);
+  const pctx = particles.getContext("2d");
+  let dots = [], particleFrame = 0, width = 0, height = 0;
+  const resizeParticles = () => {
+    const rect = hero.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+    width = rect.width; height = rect.height;
+    particles.width = Math.round(width*dpr);
+    particles.height = Math.round(height*dpr);
+    pctx.setTransform(dpr,0,0,dpr,0,0);
+    dots = Array.from({length:Math.max(24,Math.min(54,Math.round(width/24)))},() => ({
+      x:Math.random()*width,y:Math.random()*height,
+      r:.5+Math.random()*1.25,dx:(Math.random()-.5)*.16,dy:-.08-Math.random()*.16,
+      a:.18+Math.random()*.42,phase:Math.random()*Math.PI*2
+    }));
+  };
+  const drawParticles = t => {
+    pctx.clearRect(0,0,width,height);
+    dots.forEach((p,i) => {
+      p.x += p.dx; p.y += p.dy;
+      if(p.y < -5){p.y=height+5;p.x=Math.random()*width}
+      if(p.x < -5) p.x=width+5;
+      if(p.x > width+5) p.x=-5;
+      const shimmer = .72 + Math.sin(t*.00055+p.phase)*.28;
+      pctx.beginPath();pctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      pctx.fillStyle="rgba(190,224,237,"+(p.a*shimmer)+")";pctx.fill();
+      for(let j=i+1;j<dots.length;j++){
+        const q=dots[j],dx=p.x-q.x,dy=p.y-q.y,dist=Math.hypot(dx,dy);
+        if(dist<105){
+          pctx.beginPath();pctx.moveTo(p.x,p.y);pctx.lineTo(q.x,q.y);
+          pctx.strokeStyle="rgba(151,198,217,"+((1-dist/105)*.075)+")";
+          pctx.lineWidth=.7;pctx.stroke();
+        }
+      }
+    });
+    if(!document.hidden && !reduceMotion) particleFrame=requestAnimationFrame(drawParticles);
+  };
+  if(!reduceMotion){
+    resizeParticles();
+    if("ResizeObserver" in window) new ResizeObserver(resizeParticles).observe(hero);
+    else window.addEventListener("resize",resizeParticles,{passive:true});
+    particleFrame=requestAnimationFrame(drawParticles);
+    document.addEventListener("visibilitychange",()=>{
+      if(document.hidden){cancelAnimationFrame(particleFrame)}
+      else if(!reduceMotion) particleFrame=requestAnimationFrame(drawParticles);
+    });
+  }
+
+  // Полосы эквалайзера получают реальные данные с текущего audio.
+  const visualizer = document.createElement("canvas");
+  visualizer.className = "dini-visualizer";
+  visualizer.setAttribute("aria-hidden","true");
+  playlist.appendChild(visualizer);
+  const vctx = visualizer.getContext("2d");
+  let audioContext = null, activeAnalyser = null, activeAudio = null, visualFrame = 0;
+  const audioNodes = new WeakMap();
+  const fitVisualizer = () => {
+    const rect=visualizer.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.6);
+    visualizer.width=Math.max(1,Math.round(rect.width*dpr));
+    visualizer.height=Math.max(1,Math.round(rect.height*dpr));
+    vctx.setTransform(dpr,0,0,dpr,0,0);
+  };
+  fitVisualizer();
+  if("ResizeObserver" in window) new ResizeObserver(fitVisualizer).observe(visualizer);
+  const drawVisualizer = () => {
+    const w=visualizer.clientWidth,h=visualizer.clientHeight;
+    vctx.clearRect(0,0,w,h);
+    const count=48, gap=3, barW=Math.max(2,(w-gap*(count-1))/count);
+    let values=null;
+    if(activeAnalyser){
+      values=new Uint8Array(activeAnalyser.frequencyBinCount);
+      activeAnalyser.getByteFrequencyData(values);
+    }
+    for(let i=0;i<count;i++){
+      const sample=values ? values[Math.floor(i*values.length/count)]/255 : 0;
+      const idle=.08+Math.abs(Math.sin(i*.43+performance.now()*.0012))*.08;
+      const level=activeAudio && !activeAudio.paused ? Math.max(idle,sample) : idle;
+      const bh=Math.max(3,level*(h*.88));
+      const x=i*(barW+gap), y=(h-bh)/2;
+      const gradient=vctx.createLinearGradient(0,y,0,y+bh);
+      gradient.addColorStop(0,"rgba(190,224,237,.92)");
+      gradient.addColorStop(1,"rgba(86,145,174,.32)");
+      vctx.fillStyle=gradient;
+      vctx.fillRect(x,y,barW,bh);
+    }
+    if(!document.hidden) visualFrame=requestAnimationFrame(drawVisualizer);
+  };
+  const startVisualizer = async audio => {
+    activeAudio=audio;
+    try{
+      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContextClass) return;
+      if(!audioContext) audioContext=new AudioContextClass();
+      if(audioContext.state==="suspended") await audioContext.resume();
+      let node=audioNodes.get(audio);
+      if(!node){
+        const source=audioContext.createMediaElementSource(audio);
+        const analyser=audioContext.createAnalyser();
+        analyser.fftSize=128;analyser.smoothingTimeConstant=.82;
+        source.connect(analyser);analyser.connect(audioContext.destination);
+        node={analyser};audioNodes.set(audio,node);
+      }
+      activeAnalyser=node.analyser;
+    }catch(error){
+      // Визуализация необязательна: само воспроизведение музыки продолжает работать.
+      activeAnalyser=null;
+    }
+  };
+  document.querySelectorAll(".track-row audio").forEach(audio=>{
+    audio.addEventListener("play",()=>startVisualizer(audio));
+    audio.addEventListener("pause",()=>{
+      if(activeAudio===audio){activeAudio=null;activeAnalyser=null}
+    });
+    audio.addEventListener("ended",()=>{
+      if(activeAudio===audio){activeAudio=null;activeAnalyser=null}
+    });
+  });
+  visualFrame=requestAnimationFrame(drawVisualizer);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden) cancelAnimationFrame(visualFrame);
+    else visualFrame=requestAnimationFrame(drawVisualizer);
+  });
+})();
