@@ -18,7 +18,22 @@ const playlistBar = document.querySelector(".playlist-bar");
 const playlistPlay = document.getElementById("playlist-play");
 const playlistPrev = document.getElementById("playlist-prev");
 const playlistNext = document.getElementById("playlist-next");
+const playlistRepeat = document.getElementById("playlist-repeat");
+let repeatPlaylist = false;
 let currentIndex = -1;
+
+function updateRepeatButton() {
+  if (!playlistRepeat) return;
+  playlistRepeat.classList.toggle("is-active", repeatPlaylist);
+  playlistRepeat.setAttribute("aria-pressed", String(repeatPlaylist));
+  playlistRepeat.setAttribute("aria-label", "Повтор плейлиста " + (repeatPlaylist ? "включён" : "выключен"));
+  playlistRepeat.innerHTML = "REPEAT <span>" + (repeatPlaylist ? "ON" : "OFF") + "</span>";
+}
+playlistRepeat?.addEventListener("click", () => {
+  repeatPlaylist = !repeatPlaylist;
+  updateRepeatButton();
+});
+updateRepeatButton();
 
 function updatePlaylist(index) {
   currentIndex = index;
@@ -75,6 +90,7 @@ tracks.forEach((audio, index) => {
     try { audio.currentTime = 0; } catch (_) {}
     if (index === currentIndex) {
       if (index < tracks.length - 1) playTrack(index + 1);
+      else if (repeatPlaylist) playTrack(0);
       else {
         playlistBar?.classList.remove("is-playing");
         if (playlistPlay) playlistPlay.innerHTML = "▶ <span>Слушать снова</span>";
